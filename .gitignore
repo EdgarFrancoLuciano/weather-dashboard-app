@@ -1,0 +1,3 @@
+# Claves y configuración local de Vercel: nunca se suben
+.env*
+.vercel/

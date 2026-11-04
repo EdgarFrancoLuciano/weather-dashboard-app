@@ -1,29 +1,42 @@
-const apiKey = "cdfbe878bb92007f7cfbc3297c90fbb6";
+// Los datos se piden a /api/clima (api/clima.js), una función de Vercel que guarda
+// la API key de OpenWeatherMap. La clave no está en este archivo a propósito.
 
 async function getWeather() {
 
   const city =
-    document.getElementById("cityInput").value;
+    document.getElementById("cityInput").value.trim();
 
   const errorMessage =
     document.getElementById("errorMessage");
 
   errorMessage.innerText = "";
 
+  if (!city) {
+    errorMessage.innerText = "Please enter a city";
+    return;
+  }
+
   try {
 
     const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric`
+      `/api/clima?tipo=actual&ciudad=${encodeURIComponent(city)}`
     );
 
-    const data = await res.json();
-
-    if (data.cod !== 200) {
+    if (res.status === 404) {
 
       errorMessage.innerText = "City not found";
 
       return;
     }
+
+    if (!res.ok) {
+
+      errorMessage.innerText = "Error loading weather data";
+
+      return;
+    }
+
+    const data = await res.json();
 
     document
       .getElementById("weatherCard")
@@ -41,8 +54,9 @@ async function getWeather() {
     document.getElementById("humidity").innerText =
       `${data.main.humidity}%`;
 
+    // La API devuelve el viento en m/s (units=metric): x 3.6 lo pasa a km/h
     document.getElementById("wind").innerText =
-      `${data.wind.speed} km/h`;
+      `${Math.round(data.wind.speed * 3.6)} km/h`;
 
     document.getElementById("feelsLike").innerText =
       `${Math.round(data.main.feels_like)}°C`;
@@ -64,14 +78,14 @@ async function getForecast(city) {
   try {
 
     const res = await fetch(
-      `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&units=metric&appid=${apiKey}`
+      `/api/clima?tipo=pronostico&ciudad=${encodeURIComponent(city)}`
     );
 
-    const data = await res.json();
-
-    if (data.cod !== "200") {
+    if (!res.ok) {
       return;
     }
+
+    const data = await res.json();
 
     renderForecast(data);
 
